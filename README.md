@@ -8,7 +8,7 @@ A live, in-browser demo of an AI intelligence layer for Customer Success work. Y
 
 ## Run it
 
-- **Live:** [GitHub Pages link — placeholder]
+- **Live:** https://jermainebuilds.github.io/account-intelligence-layer/
 - **Locally:** open `index.html` in a browser. There is no build step, no backend, no API keys, and no network calls.
 
 ## The workflow it demonstrates
