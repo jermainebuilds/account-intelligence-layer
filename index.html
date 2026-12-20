@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Account Intelligence Layer — Live Demo</title>
+<meta name="description" content="A live, in-browser demo of an AI intelligence layer for Customer Success: evidence, synthesis, an executive QBR deck, and outreach comms. Sample data only.">
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#1c2128; --ink2:#4a5360; --ink3:#6b7482;
+  --line:#dfe3e8; --line2:#eceff2; --accent:#1f5fd6; --accent-d:#174aa8; --accent-bg:#e9f0fc;
+  --good:#2f7d4f; --warn:#a8741a; --bad:#a73a3a;
+  --shadow:0 1px 2px rgba(20,28,40,.05),0 4px 14px rgba(20,28,40,.05);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.2;margin:0}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header */
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top .wrap{padding-top:40px;padding-bottom:28px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);background:var(--bg);color:var(--ink2);padding:3px 8px;border-radius:999px}
+.badge.blue{background:var(--accent-bg);border-color:#c5d7f6;color:var(--accent-d)}
+h1{font-size:clamp(28px,4.4vw,44px);letter-spacing:-.02em;margin:14px 0 12px;font-weight:700}
+.pitch{font-size:clamp(16px,2vw,19px);color:var(--ink2);max-width:760px}
+.pitch strong{color:var(--ink)}
+.steps{list-style:none;display:flex;gap:0;margin:28px 0 0;padding:0;flex-wrap:wrap}
+.steps li{flex:1 1 150px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:3px solid var(--line);color:var(--ink3);font-size:14px;font-weight:600;transition:.3s}
+.steps li .n{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;flex:none;background:#fff}
+.steps li.current{color:var(--ink);border-top-color:var(--ink3)}
+.steps li.done{color:var(--accent-d);border-top-color:var(--accent)}
+.steps li.done .n{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* sticky account bar */
+.acct{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.acct[hidden]{display:none}
+.acct .wrap{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px;font-size:14px;flex-wrap:wrap}
+.acct b{font-size:15px}
+.acct .sep{width:1px;height:18px;background:var(--line)}
+.score-pill{background:var(--ink);color:#fff;border-radius:999px;padding:2px 12px;font-weight:700;font-size:14px}
+.acct .muted{color:var(--ink3)}
+.acct .right{margin-left:auto}
+
+/* sections */
+main{padding-bottom:20px}
+main>.wrap{display:flex;flex-direction:column;gap:14px;padding-top:36px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);transition:border-color .2s,background .3s}
+.panel.open{border-color:#b9c9ea}
+.ph{margin:0;font-size:inherit}
+.phb{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:16px;padding:18px 22px;cursor:pointer;border-radius:14px}
+.phb:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.pnum{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink3);flex:none;background:#fff}
+.ptitle{font-size:clamp(18px,2.4vw,24px);font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.pstat{margin-left:auto;font-size:13px;color:var(--ink3);text-align:right}
+.chev{width:9px;height:9px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);transition:transform .25s;flex:none;margin:0 4px 4px}
+.panel.open .chev{transform:rotate(-135deg);margin:4px 4px 0}
+.panel.open .pnum{border-color:var(--accent);color:var(--accent-d)}
+.panel.complete .pnum{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel.complete .pnum span{display:none}
+.panel.complete .pnum::after{content:"\2713"}
+.panel.locked{background:#f8f9fa;box-shadow:none}
+.panel.locked .phb{cursor:not-allowed}
+.panel.locked .ptitle,.panel.locked .pnum{color:var(--ink3)}
+.panel.locked .chev{display:none}
+.panel.dark.open{background:var(--ink);border-color:var(--ink)}
+.panel.dark.open .ptitle{color:#fff}
+.panel.dark.open .pstat{color:#b9c0cb}
+.panel.dark.open .chev{border-color:#b9c0cb}
+.panel.dark.open .pnum{background:transparent;border-color:#9db9ee;color:#9db9ee}
+.pbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
+.panel.open .pbody{grid-template-rows:1fr}
+.pinner{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .4s}
+.panel.open .pinner{visibility:visible;transition-delay:0s}
+.pin{padding:6px 22px 26px}
+.next[hidden]{display:none}
+.loading .pin>*:not(.loader){display:none}
+.loader{padding:8px 0 4px}
+.loader .lh{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink2);margin-bottom:18px}
+.sk{height:14px;border-radius:7px;margin-bottom:12px;background:linear-gradient(90deg,#e8ebf0 25%,#f4f5f7 50%,#e8ebf0 75%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+.sk.s2{width:82%}.sk.s3{width:58%}.sk.tall{height:120px;border-radius:10px}
+@keyframes shim{to{background-position:-200% 0}}
+.rail{position:fixed;right:14px;top:50%;transform:translateY(-50%);height:min(60vh,460px);width:22px;z-index:30}
+.rail .track{position:absolute;top:0;bottom:0;left:50%;width:8px;margin-left:-4px;border-radius:999px;background:#d5def0;overflow:hidden}
+.rail .fill{position:absolute;top:0;left:0;right:0;height:0;border-radius:999px;background:var(--accent);transition:height .35s ease}
+.rail .dot{all:unset;box-sizing:border-box;position:absolute;left:50%;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #aebddb;transform:translate(-50%,-50%);cursor:pointer}
+.rail .dot.done{background:var(--accent);border-color:var(--accent)}
+.rail .dot.cur{border-color:var(--accent);box-shadow:0 0 0 4px rgba(31,95,214,.2)}
+.rail .dot.lock{cursor:not-allowed;opacity:.65}
+.rail .dot:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.rail .dot::after{content:attr(data-label);position:absolute;right:24px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:#fff;font-size:12px;padding:3px 9px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
+.rail .dot:hover::after,.rail .dot:focus-visible::after{opacity:1}
+@media(max-width:1240px){.wrap{padding-right:48px}}
+.beat-h{display:flex;gap:16px;align-items:baseline;margin-bottom:22px;flex-wrap:wrap}
+.beat-n{font-size:12px;font-weight:700;color:var(--accent-d);letter-spacing:.08em;text-transform:uppercase}
+h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.01em}
+.beat-sub{color:var(--ink2);width:100%;max-width:720px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:24px}
+.card h3{font-size:18px;margin-bottom:6px}
+.card .lede{color:var(--ink2);font-size:14.5px;margin-bottom:16px}
+.btn{font:inherit;font-weight:600;font-size:15px;padding:11px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;transition:.15s}
+.btn:hover:not(:disabled){background:var(--accent-d)}
+.btn:disabled{cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--accent-d)}
+.btn.ghost:hover:not(:disabled){background:var(--accent-bg)}
+.btn.locked{background:var(--bg);border-color:var(--line);color:var(--ink3)}
+.btn.done{background:#fff;color:var(--ink2);border-color:var(--line)}
+.btn.done::before{content:"\2713\00a0"}
+.status{margin-top:14px;font-size:14px;color:var(--ink2);display:flex;gap:10px;align-items:center}
+.status[hidden]{display:none}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.out{margin-top:20px;border-top:1px solid var(--line2);padding-top:18px}
+.out[hidden]{display:none}
+.reveal>*{opacity:0;transform:translateY(6px);animation:rise .45s forwards}
+.reveal>*:nth-child(1){animation-delay:.05s}.reveal>*:nth-child(2){animation-delay:.2s}.reveal>*:nth-child(3){animation-delay:.35s}.reveal>*:nth-child(4){animation-delay:.5s}.reveal>*:nth-child(5){animation-delay:.65s}.reveal>*:nth-child(6){animation-delay:.8s}
+@keyframes rise{to{opacity:1;transform:none}}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;font-size:14px;margin-bottom:16px}
+.kv dt{color:var(--ink3)}.kv dd{margin:0}
+.out h4{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);margin:0 0 8px}
+.out ul{margin:0 0 16px;padding-left:18px;font-size:14.5px}
+.out li{margin-bottom:5px}
+.out .blk{margin-bottom:16px}
+.tag{font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;margin-right:6px;background:var(--bg);color:var(--ink2);border:1px solid var(--line)}
+.tag.up{color:var(--good)}.tag.dn{color:var(--bad)}.tag.nt{color:var(--ink2)}
+
+/* gauge + components */
+.gauge{display:flex;gap:20px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.gauge svg{width:190px;height:auto;flex:none}
+.gauge .arc{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.7,.2,1)}
+.gauge .num{font-size:34px;font-weight:700;fill:var(--ink)}
+.gauge .lbl{font-size:11px;fill:var(--ink3);letter-spacing:.05em}
+.gauge p{font-size:14.5px;color:var(--ink2);flex:1 1 180px}
+.comp{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line2)}
+.comp .nm{font-weight:600;font-size:14px}
+.comp .nm small{font-weight:500;color:var(--ink3);margin-left:6px}
+.comp .val{font-weight:700;font-size:14px;text-align:right}
+.comp .bar{grid-column:1/2;height:6px;border-radius:3px;background:var(--line2);overflow:hidden;align-self:center}
+.comp .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width 1s .2s}
+.comp .bar.low i{background:var(--bad)}.comp .bar.mid i{background:var(--warn)}
+.comp svg{grid-column:2/3;width:84px;height:24px}
+.comp .read{grid-column:1/3;font-size:13px;color:var(--ink2)}
+
+/* synthesis */
+.hero{color:#fff}
+.hero .beat-n{color:#9db9ee}
+.hero h2{color:#fff}
+.lockrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.lockrow .help{font-size:14px;color:#b9c0cb}
+.hero .btn{background:#fff;color:var(--ink);border-color:#fff}
+.hero .btn.locked{background:#2b323c;border-color:#3a424e;color:#8a93a1}
+.hero .btn.done{background:transparent;color:#b9c0cb;border-color:#3a424e}
+.hero .status{color:#b9c0cb}.hero .spin{border-color:#3a424e;border-top-color:#9db9ee}
+.syn{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.syn[hidden]{display:none}
+@media(max-width:820px){.syn{grid-template-columns:1fr}}
+.syn section{background:#262d37;border:1px solid #343c48;border-radius:10px;padding:20px}
+.syn section.wide{grid-column:1/-1}
+.syn h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9db9ee;margin-bottom:10px}
+.syn p,.syn li{font-size:15px;color:#e6e9ee}
+.syn ul,.syn ol{margin:0;padding-left:20px}.syn li{margin-bottom:7px}
+.syn .lead{font-size:clamp(17px,2.2vw,21px);line-height:1.45;color:#fff}
+.syn b{color:#fff}
+
+/* deck */
+.deck-shell{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:20px}
+.frame{container-type:inline-size;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.slide{aspect-ratio:16/9;font-size:1.5cqw;padding:5.2em 5.2em 3.4em;display:none;flex-direction:column;position:relative;background:#fff;color:#1c2128;overflow:hidden}
+.slide.on{display:flex}
+.slide::after{content:attr(data-foot);position:absolute;left:5.2em;right:5.2em;bottom:1.5em;font-size:.72em;color:#6b7482;display:flex;border-top:1px solid #e3e6ea;padding-top:.7em}
+.s-eyebrow{font-size:.78em;letter-spacing:.12em;text-transform:uppercase;color:#1f5fd6;font-weight:700;margin-bottom:.7em}
+.slide h3.s-t{font-size:2.15em;letter-spacing:-.015em;font-weight:700;margin-bottom:.35em;max-width:20em}
+.s-sub{font-size:1.05em;color:#4a5360;max-width:38em}
+.s-body{flex:1;display:flex;gap:2.4em;margin-top:1.3em;min-height:0}
+.s-body>*{flex:1;min-width:0}
+.cover{background:#1c2128;color:#fff;justify-content:center}
+.cover::after{color:#8a93a1;border-color:#343c48}
+.cover .s-eyebrow{color:#9db9ee}
+.cover h3.s-t{font-size:3.3em;color:#fff;max-width:14em}
+.cover .s-sub{color:#c6ccd6;font-size:1.25em}
+.cover .rule{width:5em;height:.28em;background:#1f5fd6;margin:1.2em 0}
+.cover .meta{margin-top:2em;font-size:.95em;color:#c6ccd6;display:flex;gap:3em}
+.cover .meta b{display:block;color:#fff;font-size:1.05em}
+.rbars{display:flex;flex-direction:column;gap:.75em;justify-content:center}
+.rb{display:grid;grid-template-columns:7em 1fr 3.2em;align-items:center;gap:.8em;font-size:.95em}
+.rb .tr{height:1em;background:#eceff2;border-radius:.3em;overflow:hidden}
+.rb .tr i{display:block;height:100%;background:#1f5fd6}
+.rb.weak .tr i{background:#aab2be}
+.rb b{text-align:right}
+.callout{background:#f4f5f7;border-left:.3em solid #1f5fd6;padding:1.1em 1.3em;border-radius:.3em;font-size:.98em}
+.callout b{display:block;font-size:1.9em;color:#1c2128;letter-spacing:-.01em;margin-bottom:.1em}
+.stack{display:flex;flex-direction:column;gap:1em;justify-content:center}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2em;margin-top:1.2em}
+.stat{border:1px solid #dfe3e8;border-radius:.5em;padding:1em 1.2em}
+.stat b{display:block;font-size:2.1em;letter-spacing:-.02em}
+.stat span{font-size:.85em;color:#4a5360}
+.feat{border:1px solid #dfe3e8;border-radius:.6em;padding:1.4em;display:flex;flex-direction:column;gap:.5em}
+.feat h4{font-size:1.2em}
+.feat .use{font-size:.8em;font-weight:700;color:#a73a3a;letter-spacing:.06em;text-transform:uppercase}
+.feat p{font-size:.92em;color:#4a5360}
+.feat .val{margin-top:auto;font-size:.92em;font-weight:600;color:#174aa8;background:#e9f0fc;padding:.6em .8em;border-radius:.4em}
+.map{width:100%;border-collapse:collapse;font-size:.92em;align-self:flex-start}
+.map th{text-align:left;font-size:.78em;letter-spacing:.08em;text-transform:uppercase;color:#6b7482;padding:.5em .8em;border-bottom:2px solid #1c2128}
+.map td{padding:.75em .8em;border-bottom:1px solid #e3e6ea;vertical-align:top}
+.map td:first-child{font-weight:700;width:30%}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2em;align-self:stretch}
+.tl .ph{border-top:.3em solid #1f5fd6;padding-top:.8em;display:flex;flex-direction:column;gap:.5em}
+.tl .ph h4{font-size:1.1em}
+.tl .ph small{font-size:.78em;color:#6b7482;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.tl ul{margin:0;padding-left:1.1em;font-size:.88em;color:#2f3742}
+.tl li{margin-bottom:.35em}
+.tl .own{margin-top:auto;font-size:.8em;color:#4a5360;border-top:1px solid #e3e6ea;padding-top:.6em}
+.deck-ctl{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.thumbs{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+@media(max-width:900px){.thumbs{order:5;flex:1 1 100%}.deck-ctl .btn{padding:9px 14px}}
+.thumb{font:inherit;font-size:13px;padding:7px 11px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink2)}
+.thumb[aria-selected="true"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-d);font-weight:600}
+.count{font-size:13px;color:var(--ink3);min-width:54px;text-align:center}
+.hint{font-size:13px;color:var(--ink3);margin-top:10px}
+.next{margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.next .help{font-size:14px;color:var(--ink3)}
+
+/* comms */
+.angle{background:var(--accent-bg);border:1px solid #c5d7f6;border-radius:12px;padding:22px 24px;margin-bottom:20px}
+.angle h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-d);margin-bottom:8px}
+.angle p{font-size:16px;color:#1c2d4d;max-width:860px}
+.emails{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+@media(max-width:960px){.emails{grid-template-columns:1fr}}
+.email{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.email header{padding:16px 18px;border-bottom:1px solid var(--line2)}
+.email .seq{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-d)}
+.email .subj{font-weight:700;font-size:15px;margin:4px 0 8px}
+.email .purpose{font-size:13px;color:var(--ink2)}
+.email .purpose b{color:var(--ink)}
+.email .body{padding:16px 18px;font-size:14px;color:#2a313b;white-space:pre-line;flex:1}
+.email.full{max-width:760px}
+.email.full .body{font-size:14.5px}
+.sub-h{font-size:18px;margin:0 0 12px}
+
+/* how */
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-bottom:22px}
+.node{flex:1 1 170px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14px;position:relative}
+.node b{display:block;font-size:13px;margin-bottom:3px}
+.node span{color:var(--ink2);font-size:13px}
+.node.hl{border-color:var(--accent);background:var(--accent-bg)}
+.node:not(:last-child)::after{content:"\2192";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--ink3);z-index:2;background:var(--bg);width:16px;text-align:center;font-size:14px}
+@media(max-width:700px){.node::after{display:none}}
+.note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.note p{font-size:15px;color:var(--ink2);margin-bottom:12px}
+.note p:last-child{margin-bottom:0}
+.links{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;font-size:14px}
+.links span{color:var(--accent-d);font-weight:600;border-bottom:1px dashed var(--accent)}
+footer{margin-top:56px;border-top:1px solid var(--line);background:#fff;padding:26px 0 40px;font-size:13px;color:var(--ink3)}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal>*{opacity:1;transform:none}html{scroll-behavior:auto}}
+
+@media print{
+  @page{size:landscape;margin:0}
+  body{background:#fff}
+  .top,.acct,.rail,#beat1,#beat2,#beat4,#beat5,footer,.deck-ctl,.hint,.next,#beat3 .beat-h,#beat3 .ph,.noprint{display:none!important}
+  #beat3{display:block!important;padding:0;border:0;box-shadow:none;background:#fff}
+  #beat3 .pbody{display:block!important}
+  #beat3 .pinner{visibility:visible!important;overflow:visible}
+  #beat3 .pin{padding:0}
+  .wrap,main>.wrap{max-width:none;padding:0;display:block}
+  .deck-shell{border:0;box-shadow:none;padding:0}
+  .frame{border:0;border-radius:0}
+  .slide{display:flex!important;width:100vw;height:100vh;aspect-ratio:auto;page-break-after:always;break-after:page;font-size:1.5vw;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow"><span>Customer Success &middot; AI operations</span><span class="badge">Sample data</span></div>
+    <h1>The Account Intelligence Layer</h1>
+    <p class="pitch">You are the CSM, and Meridian Retail Group's QBR is next week. Pull the evidence, synthesize it, and get an executive-ready package in <strong>minutes, not the 30&ndash;45 minutes</strong> of manual prep.</p>
+    <ol class="steps" id="steps" aria-label="Progress">
+      <li class="current" data-step="1"><span class="n">1</span>Evidence</li>
+      <li data-step="2"><span class="n">2</span>Synthesis</li>
+      <li data-step="3"><span class="n">3</span>Deck</li>
+      <li data-step="4"><span class="n">4</span>Comms</li>
+    </ol>
+  </div>
+</header>
+
+<div class="acct" id="acct" hidden>
+  <div class="wrap">
+    <b>Meridian Retail Group</b>
+    <span class="sep"></span>
+    <span class="muted">Account health</span> <span class="score-pill" id="acctScore">62 / 100</span>
+    <span class="sep"></span>
+    <span class="muted">Renews May 31, 2027</span>
+    <span class="badge right">Sample data</span>
+  </div>
+</div>
+
+<nav class="rail" id="rail" aria-label="Progress through the demo"><div class="track"><div class="fill" id="fill"></div></div></nav>
+
+<main>
+<div class="wrap">
+
+  <!-- BEAT 1 -->
+  <section class="beat" id="beat1" aria-labelledby="h-b1">
+    <div class="beat-h">
+      <span class="beat-n">Beat 1</span><h2 id="h-b1">Evidence</h2>
+      <p class="beat-sub">Two agents pull from different sources. Run them in either order; both are needed before synthesis.</p>
+    </div>
+    <div class="grid2">
+      <article class="card" aria-live="polite">
+        <h3>Research agent</h3>
+        <p class="lede">Public signals on the company, the champion, and stated initiatives.</p>
+        <button class="btn" id="btnResearch" type="button">Produce research on Meridian Retail Group</button>
+        <div class="status" id="stResearch" hidden role="status"><span class="spin"></span><span class="msg"></span></div>
+        <div class="out reveal" id="outResearch" hidden>
+          <dl class="kv">
+            <dt>Company</dt><dd>Meridian Retail Group &mdash; mid-size specialty retailer</dd>
+            <dt>Footprint</dt><dd>212 stores across 5 U.S. regions; 14,800 associates</dd>
+            <dt>Revenue</dt><dd>$1.4B trailing twelve months (sample figure)</dd>
+          </dl>
+          <div class="blk"><h4>Recent signals</h4>
+            <ul>
+              <li><span class="tag up">Expansion</span>Announced 18 new stores for 2027, weighted to the Southeast and Southwest.</li>
+              <li><span class="tag nt">Leadership</span>New Chief Operating Officer joined in September; operations review under way.</li>
+              <li><span class="tag dn">Earnings</span>Q3 call cited labor cost as the main margin headwind; guided to a 1.5-point improvement.</li>
+            </ul></div>
+          <div class="blk"><h4>Champion profile</h4>
+            <p style="font-size:14.5px"><b>Dana Whitfield</b>, VP of Store Operations. Owns store labor planning and reports to the new COO. Public remarks emphasize &ldquo;doing more with the same hours.&rdquo; Last meaningful touchpoint: 45 days ago.</p></div>
+          <div class="blk"><h4>Stated initiatives</h4>
+            <ul><li>Store expansion: 18 openings, staffed and productive within 90 days.</li><li>Labor-cost initiative: reduce labor as a percent of sales by 1.5 points.</li></ul></div>
+        </div>
+      </article>
+
+      <article class="card" aria-live="polite">
+        <h3>Health &amp; engagement agent</h3>
+        <p class="lede">Usage, seat utilization, engagement, and support signals from the CRM.</p>
+        <button class="btn" id="btnHealth" type="button">Produce recent activity &amp; engagement</button>
+        <div class="status" id="stHealth" hidden role="status"><span class="spin"></span><span class="msg"></span></div>
+        <div class="out" id="outHealth" hidden>
+          <div class="gauge">
+            <svg viewBox="0 0 200 124" role="img" aria-label="Health score 62 out of 100">
+              <path d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="#eceff2" stroke-width="16" stroke-linecap="round"/>
+              <path class="arc" id="arc" d="M20 104 A80 80 0 0 1 180 104" fill="none" stroke="#a8741a" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33"/>
+              <text class="num" x="100" y="94" text-anchor="middle">62</text>
+              <text class="lbl" x="100" y="114" text-anchor="middle">HEALTH SCORE / 100</text>
+            </svg>
+            <p><b>Watch.</b> Product value is intact, but the relationship signal is weakening ahead of a renewal five months out.</p>
+          </div>
+          <div id="comps"></div>
+        </div>
+      </article>
+    </div>
+    <div class="next">
+      <button class="btn locked" id="go1" type="button" aria-disabled="true" aria-describedby="go1h">Continue to synthesis</button>
+      <span class="help" id="go1h">Run both evidence pulls to unlock the synthesis.</span>
+    </div>
+  </section>
+
+  <!-- BEAT 2 -->
+  <section class="beat dark" id="beat2" aria-labelledby="h-b2">
+    <div class="hero">
+      <div class="beat-h" style="margin-bottom:0">
+        <span class="beat-n">Beat 2</span><h2 id="h-b2">Synthesis</h2>
+        <p class="beat-sub" style="color:#c6ccd6">The synthesis agent reads both evidence packs together and decides what the QBR has to say.</p>
+      </div>
+      <div class="lockrow">
+        <button class="btn" id="btnSyn" type="button" aria-describedby="synHelp">Synthesize this account</button>
+        <span class="help" id="synHelp">The synthesis agent reads both evidence packs together.</span>
+      </div>
+      <div class="status" id="stSyn" hidden role="status"><span class="spin"></span><span class="msg"></span></div>
+      <div class="syn reveal" id="outSyn" hidden>
+        <section class="wide"><h3>What matters about this account</h3>
+          <p class="lead">Meridian gets real value from the platform where it is deployed, but adoption is concentrated in two of five regions and the champion has gone quiet. The renewal conversation is effectively starting now, and it will be shaped by whether we tie the platform to the two things Dana's new COO cares about: labor cost and new-store ramp.</p></section>
+        <section><h3>Top risks</h3>
+          <ol>
+            <li><b>Champion silence.</b> 45 days without a meaningful touchpoint, with a new COO reviewing operations.</li>
+            <li><b>Shallow adoption.</b> 64% seat utilization; three regions show weak or declining usage.</li>
+            <li><b>Value gap at renewal.</b> Two paid features are unused, so the value story is under-told.</li>
+          </ol></section>
+        <section><h3>What the presentation must cover</h3>
+          <ul>
+            <li>Where adoption is strong, and what those regions do differently</li>
+            <li>Value realized to date against the subscription</li>
+            <li>Untapped features, framed as available value</li>
+            <li>Mapping to the expansion and labor-cost initiatives</li>
+            <li>A named 90-day engagement plan with owners</li>
+          </ul></section>
+        <section class="wide"><h3>Where the client can get more from their subscription</h3>
+          <ul>
+            <li><b>Shift Forecasting</b> is licensed but unused. It speaks directly to the labor-cost initiative.</li>
+            <li><b>New-Store Ramp Dashboards</b> are licensed but unused. They support the 18-store expansion.</li>
+            <li><b>Seat expansion into the three lagging regions</b> raises utilization above 64% and builds the case for renewal on the current scope.</li>
+          </ul></section>
+      </div>
+      <div class="next" id="next2" hidden>
+        <button class="btn" id="go2" type="button">Continue to the QBR deck</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BEAT 3 -->
+  <section class="beat" id="beat3" aria-labelledby="h-b3">
+    <div class="beat-h">
+      <span class="beat-n">Beat 3</span><h2 id="h-b3">The QBR deck</h2>
+      <p class="beat-sub">Six slides generated from the synthesis. Use the buttons, the slide tabs, or the arrow keys.</p>
+    </div>
+    <div class="deck-shell" id="deckShell" tabindex="-1">
+      <div class="frame">
+
+        <div class="slide cover on" data-foot="Meridian Retail Group  |  Q4 2026 Business Review  |  Sample data">
+          <div class="s-eyebrow">Quarterly Business Review</div>
+          <h3 class="s-t">Meridian Retail Group</h3>
+          <div class="rule"></div>
+          <p class="s-sub">Q4 2026 review: adoption, value realized, and the plan for the next 90 days</p>
+          <div class="meta"><div><span>Prepared for</span><b>Dana Whitfield, VP of Store Operations</b></div><div><span>Prepared by</span><b>Customer Success</b></div><div><span>Date</span><b>December 2026</b></div></div>
+        </div>
+
+        <div class="slide" data-foot="Usage story  |  Sample data">
+          <div class="s-eyebrow">Usage story</div>
+          <h3 class="s-t">Two regions lead on adoption; three have room to grow</h3>
+          <div class="s-body">
+            <div class="rbars" aria-label="Weekly active share of licensed seats by region">
+              <div class="rb"><span>Northeast</span><div class="tr"><i style="width:86%"></i></div><b>86%</b></div>
+              <div class="rb"><span>Midwest</span><div class="tr"><i style="width:81%"></i></div><b>81%</b></div>
+              <div class="rb weak"><span>Southeast</span><div class="tr"><i style="width:54%"></i></div><b>54%</b></div>
+              <div class="rb weak"><span>West</span><div class="tr"><i style="width:47%"></i></div><b>47%</b></div>
+              <div class="rb weak"><span>Southwest</span><div class="tr"><i style="width:38%"></i></div><b>38%</b></div>
+              <p style="font-size:.78em;color:#6b7482">Weekly active share of licensed seats, by region</p>
+            </div>
+            <div class="stack">
+              <div class="callout"><b>64%</b>overall seat utilization (205 of 320 seats active)</div>
+              <div class="callout"><b>-6%</b>weekly active users over the last 45 days, concentrated in the Southeast and West</div>
+              <p style="font-size:.92em;color:#4a5360">The strongest regions are also the most efficient on labor. Replicating their playbook is the lowest-risk growth path.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide" data-foot="Subscription and value  |  Sample data">
+          <div class="s-eyebrow">Subscription &amp; value realized</div>
+          <h3 class="s-t">The platform is delivering where it is used</h3>
+          <div class="stat-row">
+            <div class="stat"><b>May 2025</b><span>Subscription start</span></div>
+            <div class="stat"><b>May 2027</b><span>Current term ends</span></div>
+            <div class="stat"><b>320</b><span>Licensed seats</span></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><b>3.2 hrs</b><span>Manager scheduling time saved per store, per week (adopting regions)</span></div>
+            <div class="stat"><b>-4.1%</b><span>Overtime hours in Northeast and Midwest vs. prior year</span></div>
+            <div class="stat"><b>205</b><span>Active seats; 115 available to deploy</span></div>
+          </div>
+        </div>
+
+        <div class="slide" data-foot="Unused benefits  |  Sample data">
+          <div class="s-eyebrow">Unused benefits</div>
+          <h3 class="s-t">Two features you already own are waiting to be switched on</h3>
+          <div class="s-body">
+            <div class="feat"><span class="use">Not yet in use</span><h4>Shift Forecasting</h4><p>Predicts demand by store and daypart so schedules match traffic instead of last year's pattern.</p><div class="val">Targets the labor-cost initiative</div></div>
+            <div class="feat"><span class="use">Not yet in use</span><h4>New-Store Ramp Dashboards</h4><p>Tracks hiring, training completion, and productivity for each opening against a benchmark curve.</p><div class="val">Supports the 18-store expansion</div></div>
+          </div>
+        </div>
+
+        <div class="slide" data-foot="Your initiatives  |  Sample data">
+          <div class="s-eyebrow">Your initiatives</div>
+          <h3 class="s-t">Mapping the platform to what Meridian is trying to achieve</h3>
+          <div class="s-body" style="align-items:flex-start">
+            <table class="map">
+              <thead><tr><th>Initiative</th><th>Platform capability</th><th>Status today</th></tr></thead>
+              <tbody>
+                <tr><td>Store expansion: 18 openings in 2027</td><td>New-Store Ramp Dashboards; templates from top-performing stores</td><td>Not yet enabled</td></tr>
+                <tr><td>Labor cost: -1.5 pts of sales</td><td>Shift Forecasting; Labor Variance Alerts; manager coaching views</td><td>Partial: strong in two regions</td></tr>
+                <tr><td>Consistent store execution</td><td>Standard scheduling workflows rolled out region by region</td><td>Three regions below 55%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="slide" data-foot="Engagement plan  |  Sample data">
+          <div class="s-eyebrow">Engagement plan</div>
+          <h3 class="s-t">The next 90 days</h3>
+          <div class="s-body">
+            <div class="tl">
+              <div class="ph"><small>Days 1&ndash;30</small><h4>Align</h4><ul><li>Executive sync with Dana and the COO's office</li><li>Agree success measures for 2027</li><li>Select two pilot regions</li></ul><div class="own">Owner: CSM and Dana Whitfield</div></div>
+              <div class="ph"><small>Days 31&ndash;60</small><h4>Activate</h4><ul><li>Enable Shift Forecasting in pilot regions</li><li>Manager training sessions</li><li>Weekly usage check-in</li></ul><div class="own">Owner: CSM and platform onboarding lead</div></div>
+              <div class="ph"><small>Days 61&ndash;90</small><h4>Prove</h4><ul><li>Measure labor and overtime impact</li><li>Readout to Dana's leadership team</li><li>Scope rollout and renewal plan</li></ul><div class="own">Owner: CSM and account executive</div></div>
+            </div>
+          </div>
+          <p style="font-size:.85em;color:#4a5360;margin-top:.8em">Cadence: biweekly working session, monthly executive summary, 30-day checkpoint.</p>
+        </div>
+
+      </div>
+      <div class="deck-ctl">
+        <button class="btn ghost" id="prev" type="button" aria-label="Previous slide">Prev</button>
+        <span class="count" id="count" aria-live="polite">1 / 6</span>
+        <button class="btn ghost" id="nextS" type="button" aria-label="Next slide">Next</button>
+        <div class="thumbs" role="tablist" aria-label="Slides" id="thumbs"></div>
+        <button class="btn ghost" id="printBtn" type="button">Print / save as PDF</button>
+      </div>
+      <p class="hint">Tip: click the deck, then use the left and right arrow keys. Printing exports all six slides, one per page.</p>
+    </div>
+    <div class="next noprint">
+      <button class="btn" id="btnComms" type="button">Continue to outreach comms</button>
+      <span class="help">The comms generator uses the same synthesis, so messaging stays consistent with the deck.</span>
+    </div>
+  </section>
+
+  <!-- BEAT 4 -->
+  <section class="beat" id="beat4" aria-labelledby="h-b4">
+    <div class="beat-h">
+      <span class="beat-n">Beat 4</span><h2 id="h-b4">Comms</h2>
+      <p class="beat-sub">Drafts for the CSM to review. Nothing here sends itself.</p>
+    </div>
+    <div class="angle">
+      <h3>Campaign angle</h3>
+      <p>Lead with Dana's own goals, not the product. The campaign frames the unused features as the fastest route to the labor-cost target and a smoother 2027 store ramp. <b>Why now:</b> the renewal is five months out, the new COO is reviewing operations, and a quick, specific win in two pilot regions gives Dana something to bring upward before budgets are set.</p>
+    </div>
+    <h3 class="sub-h">Three-email sequence</h3>
+    <div class="emails">
+      <article class="email">
+        <header><div class="seq">Email 1 &middot; Day 0</div><div class="subj">Two features that could help with your labor target</div><div class="purpose"><b>Purpose:</b> reopen the conversation with value tied to her goal, not a meeting ask.</div></header>
+        <div class="body">Hi Dana,
+
+Ahead of your 2027 planning, I looked at where the platform is helping most. In the Northeast and Midwest, managers are saving about 3 hours a week on scheduling, and overtime is down 4%.
+
+Two features you already have, Shift Forecasting and Labor Variance Alerts, aren't switched on yet. Given the labor-cost goal you've talked about, they may be the quickest next step.
+
+I can send a one-page summary of what that could look like.
+
+Best,
+[CSM name]</div>
+      </article>
+      <article class="email">
+        <header><div class="seq">Email 2 &middot; Day 6</div><div class="subj">A two-region pilot, scoped to 30 days</div><div class="purpose"><b>Purpose:</b> make the next step small, specific, and easy to approve.</div></header>
+        <div class="body">Hi Dana,
+
+Following my note last week, here is a lightweight way to test this: turn on Shift Forecasting in two regions for 30 days, with one training session for managers and a weekly check-in from me.
+
+We would measure labor hours against sales and report back before the end of the quarter. No new licenses are needed.
+
+Would a 20-minute call this week or next work to pick the regions?
+
+Best,
+[CSM name]</div>
+      </article>
+      <article class="email">
+        <header><div class="seq">Email 3 &middot; Day 13</div><div class="subj">Supporting your 2027 store openings</div><div class="purpose"><b>Purpose:</b> broaden the value to the expansion, and invite a QBR date.</div></header>
+        <div class="body">Hi Dana,
+
+With 18 openings planned for 2027, new-store ramp is likely to be a priority. The New-Store Ramp Dashboards in your subscription track hiring, training, and productivity against a benchmark, and can be set up before the first opening.
+
+I'd like to walk your team through both the pilot and the ramp view in a short business review. I can offer Tuesday or Thursday next week.
+
+Best,
+[CSM name]</div>
+      </article>
+    </div>
+    <h3 class="sub-h">Proactive re-engagement email</h3>
+    <article class="email full">
+      <header><div class="seq">Standalone &middot; to the quiet champion</div><div class="subj">Checking in, and one thing worth your time</div><div class="purpose"><b>Purpose:</b> reconnect after 45 days of silence without pressure, and offer a low-effort reason to reply.</div></header>
+      <div class="body">Hi Dana,
+
+It has been a little while since we last spoke, and I know the past couple of months have been full with the operations review and planning for next year.
+
+I wanted to make this easy: I've put together a short summary of how your Northeast and Midwest stores are performing, along with two ideas that could support your labor and expansion goals. You can read it in five minutes, and I'm happy to walk through it only if it's useful.
+
+If priorities have shifted, I'd value hearing that too, so I can focus on what matters most to you and your team.
+
+Warm regards,
+[CSM name]</div>
+    </article>
+    <div class="next">
+      <button class="btn" id="go4" type="button">Continue to how this works</button>
+    </div>
+  </section>
+
+  <!-- BEAT 5 -->
+  <section class="beat" id="beat5" aria-labelledby="h-b5">
+    <div class="beat-h">
+      <span class="beat-n">Beat 5</span><h2 id="h-b5">How this works</h2>
+      <p class="beat-sub">On this page, the agents are simulated with sample data. In production, the same workflow runs against live systems.</p>
+    </div>
+    <div class="flow">
+      <div class="node"><b>CRM usage &amp; engagement</b><span>Seats, activity, support, touchpoints</span></div>
+      <div class="node"><b>External research</b><span>Filings, news, leadership changes</span></div>
+      <div class="node hl"><b>Synthesis agent</b><span>Risks, priorities, what the QBR must say</span></div>
+      <div class="node"><b>Deck &amp; comms generators</b><span>Slides and drafted outreach</span></div>
+      <div class="node hl"><b>Human review</b><span>CSM approves before anything sends</span></div>
+    </div>
+    <div class="note">
+      <p><b>In production</b>, runs would be triggered on a schedule (for example, 45 days before each QBR) or by an event such as a drop in engagement. Evidence comes from the CRM and an external research source, the synthesis agent produces a structured brief, and the generators draft the deck and emails. A CSM reviews and edits every output; nothing is sent automatically.</p>
+      <p><b>Transparency:</b> this demo was designed as a workflow by Jermaine Frazier-Collins and built with Claude. On this page the agents are simulated and every figure is fictional sample data.</p>
+      <div class="links"><span>[GitHub profile]</span><span>[Anonymized Enterprise AI Infrastructure repo]</span><span>[Case Studies repo]</span></div>
+    </div>
+  </section>
+
+</div>
+</main>
+<footer><div class="wrap">The Account Intelligence Layer &middot; Demo 1 of 4 &middot; All client names, people, and figures are fictional sample data. Designed by Jermaine Frazier-Collins; built with Claude.</div></footer>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){return document.getElementById(id)};
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var STEP_MS = reduce ? 150 : 750;
+  var ev = {research:false, health:false};
+  var NAMES = ['Evidence','Synthesis','Deck','Comms','How this works'];
+  var LOCK = ['', 'Locked: run both evidence pulls first', 'Locked: finish the synthesis first', 'Locked: finish the deck first', 'Locked: finish the comms first'];
+  var secs = Array.prototype.slice.call(document.querySelectorAll('section.beat'));
+  var N = secs.length;
+  var complete = secs.map(function(){return false});
+  var dots = [];
+
+  /* build accordion panels from the beat sections */
+  secs.forEach(function(s, i){
+    var h2 = s.querySelector('h2'), title = h2.textContent;
+    h2.remove();
+    var bn = s.querySelector('.beat-n'); if(bn) bn.remove();
+    s.removeAttribute('aria-labelledby');
+    var pin = document.createElement('div'); pin.className = 'pin';
+    Array.prototype.slice.call(s.childNodes).forEach(function(k){pin.appendChild(k)});
+    var inner = document.createElement('div'); inner.className = 'pinner'; inner.appendChild(pin);
+    var body = document.createElement('div'); body.className = 'pbody'; body.id = 'pb'+i; body.appendChild(inner);
+    var h = document.createElement('h2'); h.className = 'ph';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'phb'; b.setAttribute('aria-controls', body.id);
+    b.innerHTML = '<span class="pnum" aria-hidden="true"><span>'+(i+1)+'</span></span><span class="ptitle"></span><span class="pstat"></span><span class="chev" aria-hidden="true"></span>';
+    b.querySelector('.ptitle').textContent = title;
+    h.appendChild(b);
+    s.classList.add('panel'); s.appendChild(h); s.appendChild(body); s._b = b;
+    b.addEventListener('click', function(){togglePanel(i)});
+  });
+
+  /* progress rail dots */
+  secs.forEach(function(s, i){
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'dot';
+    d.style.top = (i/(N-1)*100)+'%'; d.setAttribute('data-label', (i+1)+'. '+NAMES[i]); d.setAttribute('aria-label', 'Step '+(i+1)+': '+NAMES[i]);
+    d.addEventListener('click', function(){openPanel(i, true)});
+    $('rail').appendChild(d); dots.push(d);
+  });
+
+  function unlocked(i){return i === 0 || complete[i-1]}
+  function openIndex(){for(var i=0;i<N;i++){if(secs[i].classList.contains('open'))return i} return -1}
+
+  function railFill(){
+    var f = complete.indexOf(false), p;
+    if(f === -1){p = 1;}
+    else {
+      var frac = 0, s = secs[f];
+      if(s.classList.contains('open')){
+        var r = s.getBoundingClientRect();
+        frac = Math.min(1, Math.max(0, -r.top / Math.max(r.height - window.innerHeight*0.5, 1)));
+      }
+      if(f === 0) frac = Math.max(frac, ((ev.research?1:0)+(ev.health?1:0))/2);
+      p = (f + 0.85*frac)/(N-1);
+    }
+    $('fill').style.height = (Math.min(1,p)*100)+'%';
+  }
+
+  function render(){
+    var oi = openIndex(), cur = oi >= 0 ? oi : Math.max(0, complete.indexOf(false));
+    secs.forEach(function(s, i){
+      var lk = !unlocked(i), op = s.classList.contains('open');
+      s.classList.toggle('locked', lk); s.classList.toggle('complete', complete[i]);
+      s._b.setAttribute('aria-expanded', op ? 'true' : 'false');
+      s._b.setAttribute('aria-disabled', lk ? 'true' : 'false');
+      var pb = $('pb'+i);
+      if(op) pb.removeAttribute('inert'); else pb.setAttribute('inert','');
+      s.querySelector('.pstat').textContent = lk ? LOCK[i] : (complete[i] ? (op ? 'Complete' : 'Complete · expand to review') : (op ? 'In progress' : 'Ready'));
+      var d = dots[i];
+      d.classList.toggle('done', complete[i]); d.classList.toggle('lock', lk); d.classList.toggle('cur', i === cur);
+      d.setAttribute('aria-disabled', lk ? 'true' : 'false');
+    });
+    /* header stepper */
+    var seen = false;
+    document.querySelectorAll('#steps li').forEach(function(li){
+      var n = +li.dataset.step - 1;
+      li.classList.remove('done','current');
+      if(complete[n]) li.classList.add('done');
+      else if(!seen){li.classList.add('current'); seen = true;}
+    });
+    railFill();
+  }
+
+  /* brief staged load before the deck, comms and closing sections populate */
+  var LOAD = {
+    2: ['Building slides from the synthesis…','Laying out the usage story…','Formatting for presentation…'],
+    3: ['Choosing the campaign angle…','Drafting the three-email sequence…','Writing the re-engagement email…'],
+    4: ['Mapping the workflow…','Preparing the production view…']
+  };
+  var loaded = {};
+  function startLoad(i){
+    if(!LOAD[i] || loaded[i]) return;
+    loaded[i] = true;
+    var s = secs[i], pin = s.querySelector('.pin'), msgs = LOAD[i], k = 0;
+    var ld = document.createElement('div'); ld.className = 'loader'; ld.setAttribute('role','status');
+    ld.innerHTML = '<div class="lh"><span class="spin"></span><span class="msg"></span></div><div class="sk tall"></div><div class="sk"></div><div class="sk s2"></div><div class="sk s3"></div>';
+    ld.querySelector('.msg').textContent = msgs[0];
+    pin.insertBefore(ld, pin.firstChild); s.classList.add('loading');
+    var t = setInterval(function(){
+      k++;
+      if(k >= msgs.length){
+        clearInterval(t); ld.remove(); s.classList.remove('loading'); pin.classList.add('reveal'); railFill();
+      } else ld.querySelector('.msg').textContent = msgs[k];
+    }, STEP_MS);
+  }
+
+  function openPanel(i, scroll){
+    if(!unlocked(i)) return;
+    secs.forEach(function(s, j){s.classList.toggle('open', j === i)});
+    if(i === N-1) complete[i] = true;
+    render();
+    startLoad(i);
+    if(scroll) setTimeout(function(){secs[i].scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'start'})}, reduce ? 0 : 430);
+  }
+  function togglePanel(i){
+    if(!unlocked(i)) return;
+    if(secs[i].classList.contains('open')){secs[i].classList.remove('open'); render();}
+    else openPanel(i, true);
+  }
+  function setComplete(i){if(!complete[i]){complete[i] = true; render();}}
+
+  function runStages(btn, statusId, msgs, done){
+    var st = $(statusId), msg = st.querySelector('.msg'), i = 0;
+    btn.disabled = true; st.hidden = false; msg.textContent = msgs[0];
+    var t = setInterval(function(){
+      i++;
+      if(i >= msgs.length){clearInterval(t); st.hidden = true; done();}
+      else msg.textContent = msgs[i];
+    }, STEP_MS);
+  }
+  function markDone(btn, text){btn.disabled = true; btn.classList.add('done'); btn.textContent = text;}
+
+  /* Beat 1 */
+  function evidenceCheck(){
+    if(ev.research && ev.health){
+      setComplete(0);
+      var g = $('go1'); g.classList.remove('locked'); g.removeAttribute('aria-disabled');
+      $('go1h').textContent = 'Both evidence packs are ready.';
+    }
+    render();
+  }
+  $('go1').addEventListener('click', function(){if(complete[0]) openPanel(1, true)});
+
+  $('btnResearch').addEventListener('click', function(){
+    var b = this;
+    runStages(b, 'stResearch', ['Searching public sources…','Reading earnings themes and news…','Profiling the champion…'], function(){
+      $('outResearch').hidden = false; markDone(b, 'Research complete');
+      ev.research = true; evidenceCheck();
+    });
+  });
+
+  var COMPS = [
+    {n:'Product usage trend', w:'30%', v:68, t:'-6% over 45 days', r:'Strong in two regions; slipping in the Southeast and West.', s:[74,76,75,77,74,71,68]},
+    {n:'Seat utilization', w:'25%', v:64, t:'205 of 320 seats', r:'115 licensed seats are not active in a typical week.', s:[58,60,61,63,64,64,64]},
+    {n:'Engagement recency', w:'25%', v:40, t:'45 days quiet', r:'No meaningful champion contact since late October.', s:[82,80,74,60,52,45,40]},
+    {n:'Support sentiment', w:'20%', v:80, t:'4 open tickets, none critical', r:'Support experience is positive; no escalations.', s:[76,78,77,80,79,81,80]}
+  ];
+  function spark(a){
+    var w=84,h=24,mn=Math.min.apply(null,a)-4,mx=Math.max.apply(null,a)+4;
+    var pts = a.map(function(v,i){return (i*(w/(a.length-1))).toFixed(1)+','+(h-((v-mn)/(mx-mn))*h).toFixed(1)}).join(' ');
+    return '<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="#6b7482" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+  function renderComps(){
+    $('comps').innerHTML = COMPS.map(function(c){
+      var cls = c.v < 50 ? 'low' : (c.v < 70 ? 'mid' : '');
+      return '<div class="comp"><div class="nm">'+c.n+'<small>weight '+c.w+'</small></div><div class="val">'+c.v+'</div>' +
+        '<div class="bar '+cls+'"><i data-w="'+c.v+'"></i></div>'+spark(c.s)+
+        '<div class="read"><b>'+c.t+'.</b> '+c.r+'</div></div>';
+    }).join('');
+  }
+  $('btnHealth').addEventListener('click', function(){
+    var b = this;
+    runStages(b, 'stHealth', ['Pulling usage data…','Scoring engagement…','Reading support history…'], function(){
+      renderComps(); $('outHealth').hidden = false; markDone(b, 'Health analysis complete');
+      requestAnimationFrame(function(){requestAnimationFrame(function(){
+        $('arc').style.strokeDashoffset = (251.33*(1-0.62)).toFixed(2);
+        document.querySelectorAll('#comps .bar i').forEach(function(i){i.style.width = i.dataset.w+'%'});
+      })});
+      $('acct').hidden = false;
+      ev.health = true; evidenceCheck();
+    });
+  });
+
+  /* Beat 2 */
+  $('btnSyn').addEventListener('click', function(){
+    var b = this;
+    runStages(b, 'stSyn', ['Reading both evidence packs together…','Weighing risks against opportunities…','Drafting what the QBR must say…'], function(){
+      $('outSyn').hidden = false; markDone(b, 'Synthesis complete');
+      $('synHelp').textContent = 'Synthesis ready.';
+      $('next2').hidden = false;
+      setComplete(1);
+    });
+  });
+  $('go2').addEventListener('click', function(){openPanel(2, true)});
+
+  /* Beat 3: gallery */
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var titles = ['Cover','Usage','Value','Unused','Initiatives','Plan'];
+  var cur = 0, thumbs = $('thumbs');
+  slides.forEach(function(s, i){
+    var t = document.createElement('button');
+    t.type = 'button'; t.className = 'thumb'; t.setAttribute('role','tab');
+    t.textContent = (i+1)+'. '+titles[i];
+    t.addEventListener('click', function(){go(i)});
+    thumbs.appendChild(t);
+  });
+  function go(n){
+    cur = (n + slides.length) % slides.length;
+    slides.forEach(function(s,i){s.classList.toggle('on', i===cur)});
+    thumbs.querySelectorAll('.thumb').forEach(function(t,i){t.setAttribute('aria-selected', i===cur ? 'true' : 'false'); t.tabIndex = i===cur ? 0 : -1;});
+    $('count').textContent = (cur+1)+' / '+slides.length;
+  }
+  go(0);
+  $('prev').addEventListener('click', function(){go(cur-1)});
+  $('nextS').addEventListener('click', function(){go(cur+1)});
+  $('printBtn').addEventListener('click', function(){window.print()});
+  document.addEventListener('keydown', function(e){
+    if(!secs[2].classList.contains('open')) return;
+    var tag = (e.target.tagName||'').toLowerCase();
+    if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if(e.key === 'ArrowRight'){e.preventDefault(); go(cur+1);}
+    else if(e.key === 'ArrowLeft'){e.preventDefault(); go(cur-1);}
+  });
+  $('btnComms').addEventListener('click', function(){setComplete(2); openPanel(3, true)});
+  $('go4').addEventListener('click', function(){setComplete(3); openPanel(4, true)});
+
+  var tick = false;
+  function onScroll(){if(tick) return; tick = true; requestAnimationFrame(function(){tick = false; railFill()})}
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+
+  openPanel(0, false);
+})();
+</script>
+</body>
+</html>
