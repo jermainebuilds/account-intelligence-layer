@@ -15,11 +15,11 @@ A live, in-browser demo of an AI intelligence layer for Customer Success work. Y
 
 **Evidence, then Synthesis, then Outputs.**
 
-1. **Evidence** — two agents run independently, in either order:
+1. **Evidence**: two agents run independently, in either order:
    - *Research agent:* company snapshot, recent signals, champion profile, stated initiatives.
    - *Health and engagement agent:* a 0-100 health score built from product usage trend, seat utilization, engagement recency, and support sentiment.
-2. **Synthesis** — locked until both evidence packs exist. The synthesis agent decides what matters, the top risks, what the presentation must cover, and where the client can get more from their subscription.
-3. **Outputs** — a six-slide QBR deck (cover, usage story, subscription and value, unused benefits, initiatives, 90-day engagement plan) and a comms package (campaign angle, a three-email sequence, and a standalone re-engagement email).
+2. **Synthesis**: locked until both evidence packs exist. The synthesis agent decides what matters, the top risks, what the presentation must cover, and where the client can get more from their subscription.
+3. **Outputs**: a six-slide QBR deck (cover, usage story, subscription and value, unused benefits, initiatives, 90-day engagement plan) and a comms package (campaign angle, a three-email sequence, and a standalone re-engagement email).
 
 The page is a gated accordion: one section is open at a time, each later section stays locked until the previous step is complete, and finished sections can be collapsed and re-opened. A persistent blue progress rail on the right edge tracks completion and scroll position, and its dots jump to any unlocked step.
 
